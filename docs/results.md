@@ -24,15 +24,16 @@ Source: `results/sleep_edf_results.json`, `results/chb_mit_results.json`,
 Sleep-EDF also reports macro F1 0.612 +/- 0.019.
 
 **Reading the CHB-MIT kappa.** 0.356 alongside AUROC 0.924 and sensitivity
-0.796 reflects severe class imbalance: 3.2 per cent seizure prevalence
-compresses chance-corrected agreement even under strong ranking performance.
+0.796 reflects severe class imbalance: 3.5 per cent seizure prevalence among
+test windows compresses chance-corrected agreement even under strong ranking performance.
 The two metrics are not in conflict.
 
-**Reading the TUAB row.** Single seed. The 0.003 boundary figure is the
-pooled statistic reported in the paper. `tuab_eval_results.json` records the
-statistic per class instead (0.0023 abnormal, 0.0027 normal), so that single
-cell cannot be regenerated from the shipped file and is excluded from the
-provenance check; the classification metrics in the row all reproduce
+**Reading the TUAB row.** Single seed. Unlike the other rows, the 0.003
+boundary figure is a mean per-window standard deviation, as the paper's
+Table 2 footnote states. `tuab_eval_results.json` records that statistic per
+class (0.0023 abnormal, 0.0027 normal) rather than over all windows together,
+so the single cell cannot be regenerated from the shipped file and is
+excluded from the provenance check; the classification metrics in the row all reproduce
 exactly. Either way the value sits far below the 0.020 threshold, which is
 the point of the control. TUAB is a specificity control; see
 `reproducibility.md` before quoting its classification numbers.
@@ -145,28 +146,27 @@ The centre epoch is bracketed by two junctions while each flanking epoch
 borders only one, so the ordering follows from window geometry rather than
 seizure content.
 
-An earlier version of this analysis ran on seizure windows only and reported
-"positive in 53/53 windows", which read as evidence of a seizure effect.
-Running both classes is what showed otherwise. The camera-ready reports the
-control.
+Run on seizure windows alone, this analysis gives "positive in 53/53
+windows", which reads as evidence of a seizure effect. Running both classes is
+what shows otherwise, and the paper reports the two-class control.
 
 ## Onset localisation
 
 | Quantity | Value |
 |---|---|
-| Model onset latency, median | 30.0 s |
-| Model onset latency, mean | 21.5 s |
+| Onset to nearest boundary peak, median | 30.0 s |
+| Onset to nearest boundary peak, mean | 21.5 s |
 | Within 5 s | 15 of 53 |
 | PELT baseline, median | 10.5 s |
 
 Source: `results/onset_eval_results.json`.
 
-The 0.46 s figure that appeared in earlier drafts is a **supervised alignment
-offset** on n = 7, measured after placing Gaussian targets at the exact onset
-during formation. It is not a detection latency and is not comparable with
+The 0.46 s figure is a **supervised alignment offset** on n = 7, measured
+after placing Gaussian targets at the exact onset during formation. It is not a detection latency and is not comparable with
 event-level detection latencies reported elsewhere in the literature. The
-camera-ready states this plainly rather than implying superior onset
-detection.
+nearest-peak distances above are not detection latencies either: they measure
+how far the closest boundary peak sits from an annotated onset. The paper
+states this plainly rather than implying superior onset detection.
 
 The PELT median rests on only three windows in which PELT produced any
 changepoint at all (average 0.3 changepoints per window), so it is a weak
@@ -174,12 +174,10 @@ comparison in both directions.
 
 ## TCAV and spectral analyses
 
-The camera-ready reports concept classifiers at 0.84 to 0.89 cross-validated
-accuracy across the three Sleep-EDF concepts. The run preserved in
-`notebooks/tcav.ipynb` prints 0.909 (delta), 0.821 (spindle) and 0.868
-(alpha), a slightly wider spread on both ends, so the saved run and the
-reported range are not the same computation. The paper's range stands; no
-claim turns on the difference.
+The run preserved in `notebooks/tcav.ipynb` gives concept-classifier
+cross-validated accuracies of 0.909 (delta), 0.821 (spindle) and 0.868
+(alpha). The paper reports 0.84 to 0.89, which came from a different run of
+the same analysis. No claim turns on the difference.
 
 The TCAV scores themselves do reproduce exactly: alpha drives Wake (0.807),
 the spindle band drives N1 (0.747), and high-frequency content drives seizure

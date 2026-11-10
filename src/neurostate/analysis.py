@@ -1,7 +1,7 @@
 """Analyses that test what the boundary output actually represents.
 
 These are the checks that constrain the interpretability claims. Each one is
-reported in the camera-ready, including where the result is negative. Running
+reported in the paper, including where the result is negative. Running
 them is the fastest way to see what the boundary head does and does not do.
 """
 
@@ -171,9 +171,8 @@ def centre_vs_surround(model, loader, device='cuda'):
     and is larger in the latter (d = -0.82 +/- 0.27). The centre epoch is
     bracketed by two junctions while each flanking epoch borders only one, so
     the ordering follows from window geometry rather than from seizure
-    content. An earlier version of this analysis was run on seizure windows
-    only and read as evidence of a seizure effect; running both classes is
-    what showed otherwise.
+    content. Run on seizure windows alone, this analysis looks like evidence of
+    a seizure effect; running both classes is what shows otherwise.
     """
     model.eval()
     model.to(device)

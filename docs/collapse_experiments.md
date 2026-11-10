@@ -180,8 +180,8 @@ is the place to start for those; each is a change to
 ## What was not run
 
 **Table 1 is single-seed.** Running seven variants across three seeds is
-roughly 60 GPU-hours, which did not fit before the camera-ready deadline. The
-paper states this explicitly. `run_collapse_table` in the collapse notebook
+roughly 60 GPU-hours, which was beyond the compute available for this study.
+The paper states this explicitly. `run_collapse_table` in the collapse notebook
 remains in place so the sweep can be run later; the headline tables (Table 2)
 did get five seeds, which was the higher priority since that is where the
 reported performance numbers live.

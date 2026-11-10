@@ -1,4 +1,4 @@
-"""Regenerate the camera-ready tables from the stored result files.
+"""Regenerate the paper tables from the stored result files.
 
 Every number in Table 2 of the paper is computed here from
 results/*_results.json rather than transcribed. Running this is the fastest
@@ -17,7 +17,7 @@ import numpy as np
 
 RESULTS_DIR = Path(__file__).resolve().parents[1] / 'results'
 
-# Table 2 of the camera-ready, for cross-checking the regenerated values.
+# Table 2 of the paper, for cross-checking the regenerated values.
 PUBLISHED = {
     'sleep_edf': {'accuracy': (0.698, 0.013), 'f1_macro': (0.612, 0.019),
                   'kappa': (0.596, 0.018), 'boundary_std': (0.026, 0.003)},

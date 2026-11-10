@@ -46,16 +46,11 @@ contrasts into `b(t)`.
 Cosine similarity replaces Euclidean distance so the head is scale-invariant
 across electrodes and recording sessions.
 
-An **internal consistency term**, `0.01 · Σ_s MSE(d_s, sg[b])`, keeps the
+An **internal consistency term**, `0.01 · mean_s MSE(d_s, sg[b])`, keeps the
 per-scale estimates near the fused output. It belongs to the boundary module
 and is added to the total objective *outside* the λ-weighted ACBL term. It is
-easy to miss when reading the loss equation alone.
-
-> **Note.** Earlier drafts wrote equation 1 as a single linear fusion,
-> `b(t) = σ(W_f · [d₁, d₄, d₁₆]ᵀ + b_f)`. That was a schematic. The
-> camera-ready corrects it to match the implementation: per-scale projections,
-> a learned temperature, and the two-layer fusion. If working from an older
-> copy of the paper, trust the code and the camera-ready.
+easy to miss when reading the loss equation alone. The paper writes the sum
+over scales; the code takes the mean, a factor of three.
 
 ### Regime-structured attention
 
@@ -162,13 +157,13 @@ least one label transition; windows without one contribute nothing. On TUAB
 no window contains a transition by construction, so both terms are inactive
 throughout.
 
-Two things worth knowing:
+Three things worth knowing:
 
-- **λ = 0.3, not 1.0.** Earlier drafts stated λ = 1.0; the code uses
-  `acbl_weight = 0.3` and the camera-ready corrects it.
+- **λ = 0.3.** The code uses `acbl_weight = 0.3`.
 - **There are four terms, not three.** The variance penalty is live in every
-  reported run. A three-term reading would not reproduce the numbers.
-- **Notation.** The camera-ready uses δ for the variance weight; the
+  Sleep-EDF and CHB-MIT run; the TUAB run omitted it. A three-term reading
+  would not reproduce the Sleep-EDF or CHB-MIT numbers.
+- **Notation.** The paper uses δ for the variance weight; the
   conference poster uses ν. This package follows the paper.
 
 ### Why the variance penalty is not enough on its own
@@ -182,8 +177,8 @@ alternatives.
 
 ## Per-dataset recipes
 
-The paper's setup line reads as a single recipe. The runs differ in ways that
-matter for reproduction:
+The paper's setup paragraph reads as a single recipe. The runs differ in ways
+that matter for reproduction:
 
 | | Sleep-EDF | CHB-MIT | TUAB |
 |---|---|---|---|
@@ -194,9 +189,10 @@ matter for reproduction:
 | ACBL terms | four | four | **three** (no variance penalty) |
 | Split | 70/15/15 over identifiers, seeded | deterministic round-robin | random 60/20/20 over epochs |
 
-Phase lengths (warmup 3, formation 12) and the ACBL weights are identical
-across all three, fixed in advance and never selected on test data. That
-reuse is the evidence against per-task tuning.
+Phase lengths (warmup 3, formation 12) and the ACBL weights α, β, γ and λ are
+identical across all three, fixed in advance and never selected on test data.
+The one exception is the variance weight δ, which is 1.0 on Sleep-EDF and
+CHB-MIT and 0 on TUAB. That reuse is the evidence against per-task tuning.
 
 The configs in `configs/` encode these differences explicitly. Setting
 `variance_weight: 1.0` on TUAB, for instance, would not reproduce the reported

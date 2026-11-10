@@ -2,7 +2,7 @@
 
 The files behind every number reported in the paper. `scripts/make_tables.py`
 regenerates the published tables from them, and
-`tests/test_tables.py` checks the regenerated values against the camera-ready.
+`tests/test_tables.py` checks the regenerated values against the paper.
 
 Contents:
 
@@ -18,7 +18,7 @@ Contents:
 | `onset_eval_results.json` | CHB-MIT onset evaluation and PELT baseline |
 | `sleep_edf_trace_seed42.json` to `seed46.json` | Per-epoch training traces, five seeds |
 
-All nine values in Table 2 of the camera-ready regenerate exactly from these
+All nine values in Table 2 of the paper regenerate exactly from these
 files, as do the null distribution, the contiguity comparison, the CHB-MIT
 conditional analysis, the centre-versus-surround control and the onset
 latencies. The single exception is the TUAB boundary statistic: the paper

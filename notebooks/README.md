@@ -14,7 +14,7 @@ otherwise unchanged.
 | `multiseed_runs.ipynb` | The five-seed sweeps behind Table 2, and the CHB-MIT conditional analysis | `sleep_edf_results.json`, `chb_mit_results.json`, `chb_mit_conditional.json` |
 | `collapse_sensitivity.ipynb` | Shuffled-input null, schedule sweep, contiguity analysis | `null_distribution.json`, `sleep_edf_contiguity.json` |
 | `transition_density.ipynb` | Epoch adjacency and seam-step diagnostics on both datasets | the 33.5 per cent and 4.10x figures in `docs/reproducibility.md` |
-| `onset_evaluation.ipynb` | Seizure onset latency and the PELT comparison | `onset_eval_results.json` |
+| `onset_evaluation.ipynb` | Onset-to-peak distance and the PELT comparison | `onset_eval_results.json` |
 | `tcav.ipynb` | Concept activation vectors on both datasets | the TCAV scores in `docs/results.md` |
 | `centre_surround.ipynb` | The window-geometry control on both classes | `chb_mit_centre_surround.json` |
 | `boundary_spectral_analysis.ipynb` | Boundary-conditioned spectral contrasts | the beta and gamma ratios in `docs/results.md` |

@@ -108,10 +108,11 @@ class ContrastiveBoundaryModule(nn.Module):
     through a sigmoid with a learned temperature shared across scales. A
     two-layer fusion MLP combines the three per-scale contrasts into b(t).
 
-    This matches equations 1 and 2 of the camera-ready paper. An internal
-    consistency term (weight 0.01) keeps the per-scale estimates near the
-    fused output; it is returned as `boundary_loss` and is added to the total
-    objective outside the lambda-weighted ACBL term.
+    This matches equations 1 and 2 of the paper. An internal
+    consistency term (0.01 times the mean of the per-scale MSEs) keeps the
+    per-scale estimates near the fused output; it is returned as
+    `boundary_loss` and is added to the total objective outside the
+    lambda-weighted ACBL term.
     """
 
     def __init__(self, embed_dim=128, hidden_dim=64,

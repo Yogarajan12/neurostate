@@ -1,15 +1,16 @@
 """Attention-Contrastive Boundary Learning (ACBL) losses.
 
-Four terms shape the boundary head, matching equation 4 of the camera-ready
+Four terms shape the boundary head, matching equation 4 of the
 paper:
 
     L_ACBL = a * L_pseudo + b * (L_Gauss + g * L_KL) + d * L_var
 
-with a = 0.3, b = 0.5, g = 0.5, d = 1.0, applied at lambda = 0.3. The
+with a = 0.3, b = 0.5, g = 0.5, d = 1.0, applied at lambda = 0.3. The TUAB
+run used d = 0 (no variance penalty); see configs/tuab.yaml. The
 consistency term inside the boundary module (weight 0.01) sits outside this
 objective and is added separately in the training loop.
 
-Terminology note: the camera-ready uses delta for the variance weight. The
+Terminology note: the paper uses delta for the variance weight. The
 conference poster uses nu for the same quantity. This package follows the
 paper.
 """

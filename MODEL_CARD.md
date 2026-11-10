@@ -10,7 +10,7 @@ gradient isolation.
 and Computer Engineering, Stevens Institute of Technology. Originated as an
 MSc capstone project.
 
-**Version.** 1.0.0, matching the IEEE MLSP 2026 camera-ready.
+**Version.** 1.0.0, matching the IEEE MLSP 2026 paper.
 
 **Type.** Supervised sequence classifier over multi-channel EEG, with an
 auxiliary per-token changepoint output.
@@ -73,13 +73,14 @@ during training or selection.
 | TUAB | 0.916 | 0.913 | 0.545 | 0.003 |
 
 Sleep-EDF accuracy is below published sleep stagers (AttnSleep 0.829,
-L-SeqSleepNet 0.886). This is partly a deliberate trade for the short 3-epoch
-context window and partly a consequence of an annotation filter that leaves
-the subset dominated by short transitional runs.
+L-SeqSleepNet 0.886). The main reason is an annotation filter that leaves the
+subset dominated by short transitional runs. The short 3-epoch context
+explains part of the gap to long-context models such as L-SeqSleepNet, but
+not the gap to AttnSleep, which uses the same context.
 
-CHB-MIT κ of 0.356 alongside AUROC 0.924 reflects 3.2 per cent seizure
-prevalence, which compresses chance-corrected agreement under strong ranking
-performance.
+CHB-MIT κ of 0.356 alongside AUROC 0.924 reflects 3.5 per cent seizure
+prevalence among test windows, which compresses chance-corrected agreement
+under strong ranking performance.
 
 Full numbers and their provenance: [`docs/results.md`](docs/results.md).
 
@@ -97,10 +98,12 @@ Three analyses constrain this, all reported in the paper:
   window geometry: it is present in 99.9 per cent of non-seizure windows too,
   and more strongly.
 
-**Sub-epoch onset localisation is not established.** General onset latency is
-median 30.0 s across all 53 test seizures, against a PELT baseline at 10.5 s.
-The 0.46 s figure in earlier drafts is a supervised alignment offset on n = 7,
-not a detection latency.
+**Sub-epoch onset localisation is not established.** Across the 53
+seizure-centred test windows, the nearest boundary peak sits a median 30.0 s
+from the annotated onset, against 10.5 s for a PELT baseline that produced a
+changepoint in only three of those windows. Neither figure is a detection
+latency. The 0.46 s figure is a supervised alignment offset on n = 7 and is
+not a detection latency either.
 
 **Interpretability results are preliminary.** TCAV and spectral analyses are
 consistent with neurophysiological meaning but do not establish it. Given the

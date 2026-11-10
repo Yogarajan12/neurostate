@@ -12,7 +12,7 @@ Reference implementation for "NeuroState: Gradient-Isolated Boundary Learning
 for Interpretable EEG Transformers" (IEEE MLSP 2026), by Yogarajan Sivakumar
 and Hong Man.
 
-The camera-ready paper is the source of truth. Where code and paper disagree,
+The published paper is the source of truth. Where code and paper disagree,
 the paper governs claims and the code governs behaviour, and the difference is
 documented rather than silently resolved. Several such differences are
 recorded in [`docs/method.md`](docs/method.md) and
@@ -28,7 +28,7 @@ a module breaks that silently.
 ones.
 
 **Reported numbers.** Every value in the README and `docs/` comes from the
-camera-ready or from a file in `results/`. A number should not be adjusted to
+paper or from a file in `results/`. A number should not be adjusted to
 match a fresh run; where a fresh run disagrees, the disagreement is worth
 investigating and documenting instead.
 

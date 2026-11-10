@@ -14,14 +14,15 @@ formation and be evaluated with the boundary head still detached.
 
 **Classification metrics and boundary statistics come from the same
 checkpoint.** `evaluate()` computes both from whatever state is loaded. This
-matters: an earlier version of the CHB-MIT numbers reported classification
-from the validation-selected epoch-15 checkpoint but boundary std from the
-final epoch, which is not internally consistent. The camera-ready reports both
-from the restored best checkpoint.
+matters because the two are easy to mix up: classification from the
+validation-selected epoch combined with boundary std from the final epoch
+would not describe one model state. Every reported number comes from the
+restored best checkpoint.
 
 **Hyperparameters were fixed in advance.** Phase lengths (warmup 3, formation
-12) and ACBL weights are identical across all three datasets. They were not
-tuned per task and never selected on test data. The reuse is the evidence.
+12) and ACBL weights are identical across all three datasets, except that the
+TUAB run set the variance weight to 0. They were not tuned per task and never
+selected on test data. The reuse is the evidence.
 
 **Variance is over training seeds, not splits.** For Sleep-EDF the split seed
 is held at 42 while training seeds vary, so the reported standard deviations
@@ -47,9 +48,11 @@ as a failure to reproduce.
 
 ## Split behaviour worth knowing
 
-These points describe the preprocessed files and the split code. None
-contradicts the paper, and each is something a reproducer will encounter
-directly.
+These points describe the preprocessed files and the split code, and each is
+something a reproducer will encounter directly. Two of them differ from the
+paper's dataset description, which calls the Sleep-EDF split subject-level and
+the CHB-MIT preprocessing contiguous throughout. The sections below describe
+what the code and files actually do.
 
 ### Sleep-EDF: identifiers are recordings, not people
 
@@ -128,8 +131,8 @@ classification number were quoted as a benchmark result. It should not be.
 ## What was not measured
 
 - **Table 1 is single-seed.** Seven variants across three seeds is roughly 60
-  GPU-hours and did not fit before the deadline. The five-seed statistics went
-  to the headline tables instead.
+  GPU-hours, beyond the compute available for this study. The five-seed
+  statistics went to the headline tables instead.
 - **Split sensitivity on Sleep-EDF.** Dropped for time.
 - **A matched-protocol baseline re-run.** The comparison table cross-cites
   published numbers. Differences in subset and protocol are disclosed in the
