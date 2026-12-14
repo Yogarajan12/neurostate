@@ -19,9 +19,12 @@ preferred-citation:
       given-names: Yogarajan
     - family-names: Man
       given-names: Hong
-  collection-title: "2026 IEEE International Workshop on Machine Learning for Signal Processing (MLSP)"
+  collection-title: "2026 IEEE 36th International Workshop on Machine Learning for Signal Processing (MLSP)"
+  start: 1
+  end: 6
   year: 2026
   month: 9
+  doi: "10.1109/MLSP68619.2026.11772615"
   conference:
     name: "IEEE International Workshop on Machine Learning for Signal Processing"
     city: Atlanta

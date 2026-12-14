@@ -5,8 +5,22 @@
 Yogarajan Sivakumar, Hong Man · Department of Electrical and Computer
 Engineering, Stevens Institute of Technology
 
-Accepted at the **2026 IEEE International Workshop on Machine Learning for
+Published in the **2026 IEEE International Workshop on Machine Learning for
 Signal Processing (MLSP)**, Atlanta, 28 September to 1 October 2026.
+
+**Paper:** [accepted version (PDF)](paper/NeuroState_MLSP2026_accepted.pdf) ·
+[published version (IEEE Xplore)](https://doi.org/10.1109/MLSP68619.2026.11772615) ·
+DOI [10.1109/MLSP68619.2026.11772615](https://doi.org/10.1109/MLSP68619.2026.11772615)<br>
+**Poster:** [PDF](poster/neurostate_ieeemlsp_poster.pdf)<br>
+**Contact:** yogarajan1@outlook.sg
+
+> © 2026 IEEE. Personal use of this material is permitted. Permission from
+> IEEE must be obtained for all other uses, in any current or future media,
+> including reprinting/republishing this material for advertising or
+> promotional purposes, creating new collective works, for resale or
+> redistribution to servers or lists, or reuse of any copyrighted component
+> of this work in other works. The accepted version is posted here under
+> IEEE's author posting policy; the published version is on IEEE Xplore.
 
 ---
 
@@ -636,10 +650,12 @@ instead of the intended one.
   title     = {NeuroState: Gradient-Isolated Boundary Learning for
                Interpretable {EEG} Transformers},
   author    = {Sivakumar, Yogarajan and Man, Hong},
-  booktitle = {2026 IEEE International Workshop on Machine Learning for
-               Signal Processing (MLSP)},
+  booktitle = {2026 IEEE 36th International Workshop on Machine Learning
+               for Signal Processing (MLSP)},
+  pages     = {1--6},
   year      = {2026},
   address   = {Atlanta, GA, USA},
+  doi       = {10.1109/MLSP68619.2026.11772615},
 }
 ```
 
