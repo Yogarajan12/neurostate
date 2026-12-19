@@ -1,30 +1,142 @@
-# NeuroState
+# NeuroState: Gradient-Isolated Boundary Learning for Interpretable EEG Transformers
 
-**Gradient-Isolated Boundary Learning for Interpretable EEG Transformers**
+[![Paper](https://img.shields.io/badge/IEEE%20Xplore-10.1109%2FMLSP68619.2026.11772615-00629B.svg)](https://doi.org/10.1109/MLSP68619.2026.11772615)
+[![Venue](https://img.shields.io/badge/IEEE%20MLSP-2026-blue.svg)](https://doi.org/10.1109/MLSP68619.2026.11772615)
+[![Tests](https://github.com/Yogarajan12/neurostate/actions/workflows/ci.yml/badge.svg)](https://github.com/Yogarajan12/neurostate/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 Yogarajan Sivakumar, Hong Man · Department of Electrical and Computer
 Engineering, Stevens Institute of Technology
 
-Published in the **2026 IEEE International Workshop on Machine Learning for
-Signal Processing (MLSP)**, Atlanta, 28 September to 1 October 2026.
-
 **Paper:** [accepted version (PDF)](paper/NeuroState_MLSP2026_accepted.pdf) ·
 [published version (IEEE Xplore)](https://doi.org/10.1109/MLSP68619.2026.11772615) ·
-DOI [10.1109/MLSP68619.2026.11772615](https://doi.org/10.1109/MLSP68619.2026.11772615)<br>
-**Poster:** [PDF](poster/neurostate_ieeemlsp_poster.pdf)<br>
+**Poster:** [PDF](poster/neurostate_ieeemlsp_poster.pdf) ·
 **Contact:** yogarajan1@outlook.sg
 
-> © 2026 IEEE. Personal use of this material is permitted. Permission from
-> IEEE must be obtained for all other uses, in any current or future media,
-> including reprinting/republishing this material for advertising or
-> promotional purposes, creating new collective works, for resale or
-> redistribution to servers or lists, or reuse of any copyrighted component
-> of this work in other works. The accepted version is posted here under
-> IEEE's author posting policy; the published version is on IEEE Xplore.
+> **TL;DR.** An auxiliary output trained alongside a classifier can silently
+> settle to a constant while the main task looks healthy. In an EEG
+> transformer whose boundary head shapes attention, ten of eleven controlled
+> interventions ended in this *auxiliary head collapse*. The one that did
+> not is **gradient isolation**: a three-phase curriculum that blocks the
+> classification gradient from reaching the boundary head while it forms.
+> Over five seeds: Cohen's κ 0.596 ± 0.018 on Sleep-EDF staging and AUROC
+> 0.924 ± 0.014 on CHB-MIT cross-subject seizure detection. The analyses
+> that came back negative are reported here too, and they limit what the
+> learned boundaries can be said to mean.
+
+<p align="center">
+  <img src="assets/architecture.png"
+       alt="NeuroState architecture: multi-resolution encoder feeding a boundary module whose output is stop-gradiented into four layers of regime-structured attention, then centre-epoch pooling and an MLP classifier"
+       width="900">
+</p>
+
+**Figure 1 of the paper.** The circled stop-gradient symbol between the fusion MLP
+and the regime mask is the intervention: during formation the classification
+gradient cannot cross it, while the ACBL losses still reach the boundary
+module from below.
 
 ---
 
-## The short version
+## Results
+
+Five training seeds, fixed data split, mean ± sample standard deviation. Every
+value is regenerated from `results/` by `scripts/make_tables.py`, not
+typed in by hand.
+
+| Dataset | Acc | AUROC | κ | Sens. | Bnd Std |
+|---|---|---|---|---|---|
+| Sleep-EDF (5-class staging) | 0.698 ± 0.013 | n/a | 0.596 ± 0.018 | n/a | 0.026 ± 0.003 |
+| CHB-MIT (cross-subject seizure) | 0.901 ± 0.043 | 0.924 ± 0.014 | 0.356 ± 0.132 | 0.796 ± 0.047 | 0.014 ± 0.006 |
+| TUAB (abnormality)<sup>†</sup> | 0.916 | 0.913 | 0.545 | 0.569 | 0.003 |
+
+How to read the columns: **Acc** is accuracy. **AUROC** measures how well the
+model ranks seizure windows above normal ones (1.0 is perfect, 0.5 is chance).
+**κ** (Cohen's kappa) is agreement corrected for chance; on CHB-MIT it is low
+next to the AUROC because only 3.5 per cent of test windows are seizures,
+which pulls kappa down even when ranking is strong. **Sens.** is the share of
+true seizure windows caught. **Bnd Std** is the standard deviation of the
+boundary output: near zero means the head has gone flat.
+
+<sup>†</sup> Single seed. Unlike the other rows, its boundary figure is a mean
+per-window standard deviation, as the paper's Table 2 footnote states. The
+shipped result file records that statistic per class (0.0023 abnormal, 0.0027
+normal), so this one cell is not regenerated from `results/` and is excluded
+from the provenance check. TUAB is a **specificity control**, not a
+performance result: its labels apply to whole recordings, so no window
+contains a transition, and a flat boundary output is the expected response.
+The TUAB run also differs from the others in its training recipe (no variance
+penalty) and its split (over epochs, not recordings). Read
+[`docs/reproducibility.md`](docs/reproducibility.md) before quoting it.
+
+**On the Sleep-EDF accuracy.** It sits well below published sleep stagers
+(AttnSleep 0.829, L-SeqSleepNet 0.886), and several things separate the
+numbers. The largest is the data: preprocessing kept only annotations lasting
+exactly one 30-second epoch, which leaves a subset dominated by short,
+transitional runs, the hardest epochs to classify, whereas published results
+use full recordings dominated by stable sleep. Context length explains part
+of the remaining gap to long-context models such as L-SeqSleepNet (200 epochs
+of context, with SHHS pretraining), but not the gap to AttnSleep, which uses
+the same 3-epoch context. The split is also over recordings rather than
+people, which if anything favours these numbers. The comparison is published
+numbers alongside the differences that bear on them, not a matched benchmark.
+
+**Collapse (Table 1, single seed, Sleep-EDF).** The 0.020 line labels a
+degenerate boundary distribution. It is a descriptive cutoff calibrated
+against the shuffled-input null, not a statistical test. The two alternative
+parameterisations produce no comparable boundary statistic, so their
+degeneracy rests on accuracy and on inspection of the learned outputs. The
+ACBL rows are cumulative, not alternatives.
+
+| Category | Intervention | Acc | Bnd Std |
+|---|---|---|---|
+| Masking | Sigmoid mask | 0.703 | 0.010 |
+| | Gumbel-Softmax | 0.642 | 0.003 |
+| | Hard threshold | 0.677 | 0.004 |
+| ACBL loss | Boundary losses alone | 0.667 | 0.011 |
+| | + variance penalty | 0.690 | 0.007 |
+| | **+ gradient isolation** | **0.718** | **0.028** |
+| Scheduling | Bimodal + extended formation | 0.626 | 0.014 |
+| | Temperature anneal + focal | 0.666 | 0.006 |
+| Architectural | Cumulative product masking | 0.678 | 0.018 |
+| Alt. parameterisation | Differentiable HMM | 0.546 | n/a |
+| | Query-based segmentation | 0.707 | n/a |
+
+Full write-up of what each intervention tried and how it failed:
+[`docs/collapse_experiments.md`](docs/collapse_experiments.md).
+
+---
+
+## Quickstart
+
+```bash
+git clone https://github.com/Yogarajan12/neurostate.git
+cd neurostate
+pip install -e ".[dev]"           # add ".[preprocessing]" for MNE and ruptures
+
+pytest -q                         # 19 tests, CPU, a few seconds
+python scripts/make_tables.py --check   # regenerate Table 2 from results/
+python demo/collapse_demo.py      # the useful-when-flat property, ~10 s
+
+# The real training pipeline end to end, no dataset access needed
+python scripts/train.py --config configs/sleep_edf.yaml --synthetic --seeds 42
+python scripts/train.py --config configs/chb_mit.yaml   --synthetic --seeds 42
+```
+
+All three datasets need registration or a data use agreement, so none ship
+here. `--synthetic` writes a small file with the same HDF5 schema as the
+preprocessed data and runs it through the real loaders, splitting, all three
+curriculum phases, checkpoint selection and evaluation, in about 20 seconds
+per seed on a laptop CPU. To fit that budget it shortens the curriculum to
+four epochs and shrinks the model (6-second epochs, width 32, two layers;
+see `neurostate.synthetic.SYNTHETIC_PROFILE`). Its output checks that the
+pipeline runs. It says nothing about EEG, and its boundary statistics are
+not comparable with the paper's. CI runs every command above on Python 3.10
+and 3.13.
+
+---
+
+## How it works
 
 Brain recordings (EEG) move through states: awake, light sleep, deep sleep, a
 seizure, back to normal. Modern AI models are good at naming the state. They
@@ -44,10 +156,6 @@ signals are allowed to reach the boundary output, a technique we call
 **gradient isolation**. The paper shows why the collapse happens, shows that
 it survives every other fix we tried, and is careful about how much the
 resulting boundaries can be trusted to mean.
-
----
-
-## The idea, from the ground up
 
 ### EEG and brain states
 
@@ -173,197 +281,6 @@ evidence.
 Boundary structure is absent during warmup, forms once ACBL switches on under
 isolation, and settles above both the shuffled-input null and the 0.020
 degeneracy line. Regenerate with `python scripts/make_figures.py`.
-
-<p align="center">
-  <img src="assets/architecture.png"
-       alt="NeuroState architecture: multi-resolution encoder feeding a boundary module whose output is stop-gradiented into four layers of regime-structured attention, then centre-epoch pooling and an MLP classifier"
-       width="900">
-</p>
-
-Figure 1 of the paper. The circled stop-gradient symbol between the fusion MLP
-and the regime mask is the intervention: during formation the classification
-gradient cannot cross it, while the ACBL losses still reach the boundary
-module from below.
-
----
-
-## Why this matters beyond this paper
-
-The paper's claims are scoped to the EEG settings it measured. The points
-below explain why the questions it raises are relevant more widely. Where a
-connection to other work is drawn, it is a connection worth testing, not a
-result this paper has shown.
-
-### Brain signal processing and EEG
-
-Most EEG deep learning treats each 30-second epoch as a separate
-classification problem. Sleep medicine and epilepsy care, however, are
-partly about *dynamics*: how often states change, how abruptly, and in what
-order. Classical changepoint methods such as PELT find changes well but sit
-outside the model as a separate preprocessing step. NeuroState is an attempt
-to put changepoint detection inside the model and let it shape how the model
-reads the signal. The finding that this does not happen by default, and the
-recipe that makes it happen, are directly useful to anyone building
-transition-aware EEG models.
-
-The project is also a case study in how dataset construction shapes what a
-model can learn. On Sleep-EDF the preprocessing kept only short, one-epoch
-annotations and joined epochs that were far apart in time. The analyses here
-show that the boundary head responds to those joins as much as to real
-physiological change. Anyone building windows from EEG epochs should check
-how many windows are actually continuous in time.
-
-### Transformers and attention
-
-Attention masks are a common way to give transformers structure: which tokens
-may look at which. This work shows a trap in learned masks. If the mask
-degrades into something that is still a reasonable default (here, a simple
-distance decay), the network has no reason to make it more informative. The
-same question applies to any model where a learned module produces a mask,
-bias or routing signal for attention: is the learned version doing better
-than its own flat fallback?
-
-### Machine learning optimisation and multi-task learning
-
-Adding an auxiliary task with its own loss is standard practice. It is often
-assumed that if the auxiliary loss is in the objective, the auxiliary output
-is learning something. This paper is evidence that the assumption can fail
-silently. The main loss can dominate the shared gradients and push the
-auxiliary output to a useless constant.
-
-Several known problems look similar in spirit, and gradient isolation sits in
-the same family of remedies:
-
-- **Representation collapse in self-supervised learning.** Methods such as
-  BYOL and SimSiam use a stop-gradient on one branch so that the network
-  cannot satisfy its objective by producing a constant. Gradient isolation is
-  also a stop-gradient, used here to protect an auxiliary output rather than a
-  representation.
-- **Gradient conflict in multi-task learning.** Methods such as GradNorm and
-  PCGrad rebalance or project gradients when tasks pull shared parameters in
-  different directions. Gradient isolation is simpler and more targeted: it
-  removes one task's gradient from one module for one phase of training.
-- **Posterior collapse in variational autoencoders** and **expert collapse in
-  mixture-of-experts routing** are other cases where a component that is meant
-  to carry information becomes uninformative because the rest of the network
-  can manage without it. They are usually fixed by schedules or extra losses,
-  which is close to the curriculum used here.
-
-Whether gradient isolation helps in those settings has not been tested. The
-shared lesson is that the *order and direction* in which gradients flow can
-matter more than the choice of loss.
-
-### Interpretability and trustworthiness
-
-NeuroState was designed to be interpretable by construction: the boundary
-output is meant to be a readable account of when the brain state changed. The
-paper's sharpest lesson is that **an interpretable-looking output is not
-automatically an interpretation.** A flat boundary head looks like a working
-component in every summary statistic that training reports. Even a
-non-flat one can track the wrong thing; here, partly the positions where
-epochs are joined rather than physiology.
-
-The paper therefore pairs every interpretability claim with a test that could
-have failed: a shuffled-input null, transition versus non-transition windows,
-contiguous versus spliced windows, seizure versus non-seizure windows. Some of
-those tests came back negative, and the paper reports them. That practice,
-checking an explanation against a null and against controls before trusting
-it, applies to any interpretability method, from attention maps to concept
-scores to circuit-level analyses.
-
-### Medical AI
-
-Clinical AI is increasingly asked not only to be accurate but to show its
-reasoning in terms clinicians recognise. Two practical messages follow from
-this work:
-
-- **Accuracy is not evidence that the explanatory parts work.** A model can
-  reach good accuracy while its "explanation" output carries nothing. Auditing
-  the explanation separately, against a baseline of what an uninformative
-  version would produce, should be part of evaluating a clinical model.
-- **Honest scoping builds trust.** This repository lists what the evidence
-  supports, what is preliminary, and which analyses came back negative. A
-  clinical reader can see exactly where the boundaries of the claims sit.
-
-This is research code. It is not a medical device and must not be used for
-clinical decisions.
-
-### Research practice
-
-Most published work reports what worked. This paper reports ten things that
-did not, in a controlled sweep, and treats that sweep as the main result.
-Negative results of this kind save other researchers from repeating them, and
-they make the one positive result more convincing: gradient isolation is not
-one good idea among several, it is the only one of the eleven that worked.
-
----
-
-## Results
-
-Five training seeds, fixed data split, mean ± sample standard deviation. Every
-value is regenerated from `results/` by `scripts/make_tables.py`, not
-typed in by hand.
-
-| Dataset | Acc | AUROC | κ | Sens. | Bnd Std |
-|---|---|---|---|---|---|
-| Sleep-EDF (5-class staging) | 0.698 ± 0.013 | — | 0.596 ± 0.018 | — | 0.026 ± 0.003 |
-| CHB-MIT (cross-subject seizure) | 0.901 ± 0.043 | 0.924 ± 0.014 | 0.356 ± 0.132 | 0.796 ± 0.047 | 0.014 ± 0.006 |
-| TUAB (abnormality)<sup>†</sup> | 0.916 | 0.913 | 0.545 | 0.569 | 0.003 |
-
-How to read the columns: **Acc** is accuracy. **AUROC** measures how well the
-model ranks seizure windows above normal ones (1.0 is perfect, 0.5 is chance).
-**κ** (Cohen's kappa) is agreement corrected for chance; on CHB-MIT it is low
-next to the AUROC because only 3.5 per cent of test windows are seizures,
-which pulls kappa down even when ranking is strong. **Sens.** is the share of
-true seizure windows caught. **Bnd Std** is the standard deviation of the
-boundary output: near zero means the head has gone flat.
-
-<sup>†</sup> Single seed. Unlike the other rows, its boundary figure is a mean
-per-window standard deviation, as the paper's Table 2 footnote states. The
-shipped result file records that statistic per class (0.0023 abnormal, 0.0027
-normal), so this one cell is not regenerated from `results/` and is excluded
-from the provenance check. TUAB is a **specificity control**, not a
-performance result: its labels apply to whole recordings, so no window
-contains a transition, and a flat boundary output is the expected response.
-The TUAB run also differs from the others in its training recipe (no variance
-penalty) and its split (over epochs, not recordings). Read
-[`docs/reproducibility.md`](docs/reproducibility.md) before quoting it.
-
-**On the Sleep-EDF accuracy.** It sits well below published sleep stagers
-(AttnSleep 0.829, L-SeqSleepNet 0.886), and several things separate the
-numbers. The largest is the data: preprocessing kept only annotations lasting
-exactly one 30-second epoch, which leaves a subset dominated by short,
-transitional runs, the hardest epochs to classify, whereas published results
-use full recordings dominated by stable sleep. Context length explains part
-of the remaining gap to long-context models such as L-SeqSleepNet (200 epochs
-of context, with SHHS pretraining), but not the gap to AttnSleep, which uses
-the same 3-epoch context. The split is also over recordings rather than
-people, which if anything favours these numbers. The comparison is published
-numbers alongside the differences that bear on them, not a matched benchmark.
-
-**Collapse (Table 1, single seed, Sleep-EDF).** The 0.020 line labels a
-degenerate boundary distribution. It is a descriptive cutoff calibrated
-against the shuffled-input null, not a statistical test. The two alternative
-parameterisations produce no comparable boundary statistic, so their
-degeneracy rests on accuracy and on inspection of the learned outputs. The
-ACBL rows are cumulative, not alternatives.
-
-| Category | Intervention | Acc | Bnd Std |
-|---|---|---|---|
-| Masking | Sigmoid mask | 0.703 | 0.010 |
-| | Gumbel-Softmax | 0.642 | 0.003 |
-| | Hard threshold | 0.677 | 0.004 |
-| ACBL loss | Boundary losses alone | 0.667 | 0.011 |
-| | + variance penalty | 0.690 | 0.007 |
-| | **+ gradient isolation** | **0.718** | **0.028** |
-| Scheduling | Bimodal + extended formation | 0.626 | 0.014 |
-| | Temperature anneal + focal | 0.666 | 0.006 |
-| Architectural | Cumulative product masking | 0.678 | 0.018 |
-| Alt. parameterisation | Differentiable HMM | 0.546 | n/a |
-| | Query-based segmentation | 0.707 | n/a |
-
-Full write-up of what each intervention tried and how it failed:
-[`docs/collapse_experiments.md`](docs/collapse_experiments.md).
 
 ---
 
@@ -494,20 +411,7 @@ from what this project needed:
 
 ---
 
-## Installation
-
-```bash
-git clone https://github.com/Yogarajan12/neurostate.git
-cd neurostate
-pip install -e .                  # add ".[preprocessing]" for MNE and ruptures
-pytest -q                         # CPU, a few seconds
-```
-
-A CPU is enough for the tests, the demo and table regeneration. Reproducing
-training needs a GPU; the published runs used L4, T4 and A100 cards, at
-roughly 2.8 GPU-hours per Sleep-EDF seed and 1 hour per CHB-MIT seed.
-
-## Usage
+## Reproducing the paper
 
 ```bash
 # Reproduce a published table row
@@ -529,7 +433,63 @@ Data preparation is documented in [`docs/data.md`](docs/data.md). All three
 datasets require registration or a data use agreement, and none are
 redistributed here.
 
-### Using gradient isolation elsewhere
+| Workload | Hardware | Time |
+|---|---|---|
+| Tests, demo, table regeneration | CPU | seconds |
+| Synthetic end-to-end run | CPU | about 20 s per seed |
+| Sleep-EDF training | NVIDIA L4, T4 or A100 | about 2.8 GPU-hours per seed |
+| CHB-MIT training | NVIDIA L4, T4 or A100 | about 1 GPU-hour per seed |
+| Table 2, Sleep-EDF and CHB-MIT rows (10 runs) | as above | about 19 GPU-hours |
+
+Data preparation is documented in [`docs/data.md`](docs/data.md). The
+published runs did not enforce deterministic kernels, so a reproduction
+should land within the run-to-run band documented in
+[`docs/reproducibility.md`](docs/reproducibility.md) rather than on the exact
+figure.
+
+### Datasets
+
+| Dataset | Task | What was used | Access |
+|---|---|---|---|
+| Sleep-EDF Expanded | 5-class sleep staging | 147 recordings (at most 78 people), 3 channels, 7,360 epochs | PhysioNet |
+| CHB-MIT | Seizure vs normal | 12 subjects, 17 channels, 9,639 epochs | PhysioNet |
+| TUAB | Normal vs abnormal EEG | 19 channels, 74,395 epochs | Temple University data agreement |
+
+Three properties of the data matter for reading the results, and all three
+are documented in full in [`docs/reproducibility.md`](docs/reproducibility.md):
+the Sleep-EDF split is over recordings, so one person's two nights can sit on
+opposite sides of it; CHB-MIT combines two preprocessing pipelines, one of
+which used overlapping windows around seizures for three subjects, including
+test subject chb05; and the TUAB split is over epochs rather than recordings.
+
+---
+
+## Paper-to-code map
+
+| Paper | What it is | Code |
+|---|---|---|
+| Sec. 3.1, Eq. (1) | Per-scale cosine contrast `d_s(t)` | `src/neurostate/model.py :: ContrastiveBoundaryModule._compute_contrast` |
+| Sec. 3.1, Eq. (2) | Fusion MLP giving `b(t)`, plus the consistency term | `src/neurostate/model.py :: ContrastiveBoundaryModule.forward` |
+| Sec. 3.1, Eq. (3) | Same-regime mask `S_ij` and the three head groups | `src/neurostate/model.py :: RegimeStructuredAttention` |
+| Sec. 3.2 | Warmup, formation and full phases; the directional stop-gradient | `src/neurostate/isolation.py :: PhaseSchedule, isolate` |
+| Sec. 3.2, Eq. (4) | `L_pseudo` | `src/neurostate/losses.py :: PseudoBoundaryLoss` |
+| Sec. 3.2, Eq. (4) | `L_Gauss` and `L_KL` | `src/neurostate/losses.py :: AttentionPriorLoss` |
+| Sec. 3.2, Eq. (4) | `L_var` and the weighted `L_ACBL` | `src/neurostate/losses.py :: ACBLLoss` |
+| Sec. 3.2, Eq. (5) | Phase-dependent total objective, checkpoint selection | `src/neurostate/train.py :: train_one` |
+| Sec. 4.1 | Splits for each dataset | `src/neurostate/data.py :: create_sleep_edf_dataloaders, round_robin_split, create_tuab_dataloaders` |
+| Table 1 | Collapse sweep | `configs/variants/` (config-expressible rows), [`docs/collapse_experiments.md`](docs/collapse_experiments.md) (all eleven) |
+| Table 2 | Cross-task results | `results/*_results.json`, `scripts/make_tables.py` |
+| Table 3 | ACBL ablations | `configs/variants/no_*.yaml` |
+| Sec. 4.2 | Shuffled-input null | `src/neurostate/analysis.py :: null_boundary_std` |
+| Sec. 4.3 | Conditional, centre-versus-surround and contiguity tests | `src/neurostate/analysis.py`, `scripts/analyse_boundaries.py` |
+
+Where the code and the paper differ in a detail (for example, the
+consistency term averages over scales where the paper sums), the difference
+is recorded in [`docs/method.md`](docs/method.md).
+
+---
+
+## Using gradient isolation elsewhere
 
 ```python
 from neurostate.isolation import PhaseSchedule, isolate
@@ -548,23 +508,6 @@ if schedule.use_auxiliary_loss(epoch):
 loss from sending gradients back through it while `active` is true. The
 auxiliary objective uses the original, undetached output, so the head keeps
 learning from its own targets.
-
----
-
-## Datasets
-
-| Dataset | Task | What was used | Access |
-|---|---|---|---|
-| Sleep-EDF Expanded | 5-class sleep staging | 147 recordings (at most 78 people), 3 channels, 7,360 epochs | PhysioNet |
-| CHB-MIT | Seizure vs normal | 12 subjects, 17 channels, 9,639 epochs | PhysioNet |
-| TUAB | Normal vs abnormal EEG | 19 channels, 74,395 epochs | Temple University data agreement |
-
-Three properties of the data matter for reading the results, and all three
-are documented in full in [`docs/reproducibility.md`](docs/reproducibility.md):
-the Sleep-EDF split is over recordings, so one person's two nights can sit on
-opposite sides of it; CHB-MIT combines two preprocessing pipelines, one of
-which used overlapping windows around seizures for three subjects, including
-test subject chb05; and the TUAB split is over epochs rather than recordings.
 
 ---
 
@@ -590,16 +533,18 @@ In rough order of value:
 ## Repository layout
 
 ```
-src/neurostate/      model, ACBL losses, isolation, data, training, analyses
+src/neurostate/      model, ACBL losses, isolation, data, training, analyses,
+                     synthetic data generator
 configs/             one YAML per dataset; variants/ reproduce table rows
 scripts/             train, analyse boundaries, regenerate tables and figures
 results/             result files behind every published number
 demo/                synthetic CPU demo of the useful-when-flat property
-docs/                method, collapse experiments, data, results, reproducibility
+docs/                method, collapse experiments, data, results,
+                     reproducibility, wider context
 notebooks/           the notebooks that produced the published runs
-tests/               mechanism, model, and table-provenance tests
+tests/               mechanism, model, table-provenance and end-to-end tests
 assets/              figures used in this README
-poster/              IEEE MLSP 2026 poster
+paper/, poster/      accepted manuscript and IEEE MLSP 2026 poster
 ```
 
 Module and parameter names match the notebooks that produced the published
@@ -616,32 +561,11 @@ results, so checkpoints from those runs load without remapping keys.
   from
 - [`docs/reproducibility.md`](docs/reproducibility.md): split behaviour,
   known limitations, what to check before comparing against published work
+- [`docs/context.md`](docs/context.md): why the findings matter beyond EEG
+  (optimisation, attention, interpretability, medical AI), and a glossary
 - [`MODEL_CARD.md`](MODEL_CARD.md): intended use, evaluation, limitations
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): conventions, what not to change, and
   behaviour that looks like a bug but is deliberate
-
-## Glossary
-
-**Auxiliary head.** A second, smaller output added to a network alongside its
-main prediction, trained with its own loss.
-
-**Collapse.** When an output that should vary settles to a near-constant value
-and stops carrying information.
-
-**Epoch (EEG).** A 30-second chunk of recording, the unit clinicians label.
-Not to be confused with a training epoch, one pass over the training data.
-
-**Gradient.** The signal that tells each parameter which way to move to reduce
-the error.
-
-**Stop-gradient (detach).** An operation that lets a value pass forward
-unchanged but blocks gradients from flowing back through it.
-
-**Null.** What a statistic looks like when there is, by construction, nothing
-to find. A result only means something if it clearly beats its null.
-
-**Shortcut learning.** When a network solves its task through an easy cue
-instead of the intended one.
 
 ## Citation
 
@@ -663,6 +587,17 @@ instead of the intended one.
 
 Code released under the MIT Licence. The datasets carry their own terms and
 are not redistributed here; see [`docs/data.md`](docs/data.md).
+
+The accepted manuscript in `paper/` is posted under IEEE's author posting
+policy:
+
+> © 2026 IEEE. Personal use of this material is permitted. Permission from
+> IEEE must be obtained for all other uses, in any current or future media,
+> including reprinting/republishing this material for advertising or
+> promotional purposes, creating new collective works, for resale or
+> redistribution to servers or lists, or reuse of any copyrighted component
+> of this work in other works. The accepted version is posted here under
+> IEEE's author posting policy; the published version is on IEEE Xplore.
 
 This is research code. It is not a medical device and must not be used for
 clinical decision-making.

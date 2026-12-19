@@ -154,6 +154,27 @@ data/
 
 `data/` is gitignored. Paths are set per dataset in `configs/`.
 
+## Running without the data
+
+`src/neurostate/synthetic.py` writes small files with the same dataset names,
+dtypes and identifier formats as `sleep_edf_processed.h5` and
+`chbmit_combined_seizure_detection.h5`:
+
+| Dataset | Shape and dtype | Notes |
+|---|---|---|
+| `epochs` | `(n_epochs, n_channels, n_samples)`, float32 | z-scored per channel per epoch |
+| `labels` | `(n_epochs,)`, int64 | 0 to 4 for Sleep-EDF, 0 or 1 for CHB-MIT |
+| `subject_ids` | `(n_epochs,)`, bytes | `SC4...E0` and `chbNN` patterns |
+
+`python scripts/train.py --config <config> --synthetic` generates the file
+and trains on it with the overrides in `SYNTHETIC_PROFILE`. The signals are
+class-dependent sinusoids in noise, with labels laid out in runs so that
+windows contain real label transitions. They exercise the code path and
+nothing else. TUAB has no synthetic counterpart: its epoch-level split leaves only about 4 per
+cent of test epochs starting a window (604 windows from roughly 14,900 test
+epochs in the published run), so a file small enough for a quick run would
+leave almost no test set.
+
 ## Citing the datasets
 
 - **Sleep-EDF.** B. Kemp et al., "Analysis of a sleep-dependent neuronal
