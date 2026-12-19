@@ -12,7 +12,6 @@ Engineering, Stevens Institute of Technology
 **Paper:** [accepted version (PDF)](paper/NeuroState_MLSP2026_accepted.pdf) ·
 [published version (IEEE Xplore)](https://doi.org/10.1109/MLSP68619.2026.11772615) ·
 **Poster:** [PDF](poster/neurostate_ieeemlsp_poster.pdf) ·
-**Contact:** yogarajan1@outlook.sg
 
 > **TL;DR.** An auxiliary output trained alongside a classifier can silently
 > settle to a constant while the main task looks healthy. In an EEG
