@@ -3,7 +3,7 @@
 [![Paper](https://img.shields.io/badge/IEEE%20Xplore-10.1109%2FMLSP68619.2026.11772615-00629B.svg)](https://doi.org/10.1109/MLSP68619.2026.11772615)
 [![Venue](https://img.shields.io/badge/IEEE%20MLSP-2026-blue.svg)](https://doi.org/10.1109/MLSP68619.2026.11772615)
 [![Tests](https://github.com/Yogarajan12/neurostate/actions/workflows/ci.yml/badge.svg)](https://github.com/Yogarajan12/neurostate/actions/workflows/ci.yml)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 Yogarajan Sivakumar, Hong Man · Department of Electrical and Computer
@@ -131,8 +131,8 @@ per seed on a laptop CPU. To fit that budget it shortens the curriculum to
 four epochs and shrinks the model (6-second epochs, width 32, two layers;
 see `neurostate.synthetic.SYNTHETIC_PROFILE`). Its output checks that the
 pipeline runs. It says nothing about EEG, and its boundary statistics are
-not comparable with the paper's. CI runs every command above on Python 3.9
-and 3.12.
+not comparable with the paper's. CI runs every command above on Python 3.10
+and 3.13.
 
 ---
 

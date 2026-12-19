@@ -7,7 +7,7 @@ name = "neurostate"
 version = "1.0.0"
 description = "Gradient-isolated boundary learning for interpretable EEG transformers"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [
     { name = "Yogarajan Sivakumar" },
@@ -50,7 +50,7 @@ where = ["src"]
 
 [tool.ruff]
 line-length = 79
-target-version = "py39"
+target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
